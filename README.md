@@ -135,3 +135,14 @@ agent = client.agent_engines.get(name="reasoningEngines/1234567890")
 for event in agent.stream_query(message="What time is it in UTC?", user_id="u-1"):
     print(event)
 ```
+
+### Run the Content QA smoke test with `uv`
+
+Copy `.env.example` to `.env` and set `GOOGLE_CLOUD_PROJECT` and
+`AGENT_ENGINE_ID`. The `.env` file is ignored by Git. From this repository,
+run the default sample or pass your own content:
+
+```bash
+uv run python scripts/test_agent.py
+uv run python scripts/test_agent.py "Please review this paragraph for factual accuracy."
+```
