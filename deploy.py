@@ -59,7 +59,7 @@ def deploy():
     """Create the Agent Engine and return the remote handle."""
     settings = AppSettings()
     project = _require_setting(settings.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
-    client = vertexai.Client(project=project, location=settings.google_cloud_location)
+    client = vertexai.Client(project=project, location=settings.agent_engine_location)
     remote_agent = client.agent_engines.create(
         agent=AdkApp(agent=root_agent),
         config=build_config(settings),

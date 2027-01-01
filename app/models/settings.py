@@ -17,7 +17,8 @@ class AppSettings(BaseSettings):
 
     google_genai_use_vertexai: bool = True
     google_cloud_project: str = ""
-    google_cloud_location: str = "us-central1"
-    model_name: str = Field(default="gemini-2.5-flash", min_length=1)
+    google_cloud_location: str = "global"
+    agent_engine_location: str = "us-central1"
+    model_name: str = Field(default="gemini-3-flash-preview", min_length=1)
     staging_bucket: str = ""
     display_name: str = Field(default="gcp-test-agent-runtime", min_length=1)

@@ -48,9 +48,9 @@ def test_deploy_build_config(monkeypatch) -> None:
     pytest.importorskip("google.adk")
     pytest.importorskip("vertexai")
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test-project")
-    monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
+    monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "global")
     monkeypatch.setenv("STAGING_BUCKET", "gs://test-bucket")
-    monkeypatch.setenv("MODEL_NAME", "gemini-2.5-flash")
+    monkeypatch.setenv("MODEL_NAME", "gemini-3-flash-preview")
 
     import deploy
 
@@ -62,8 +62,8 @@ def test_deploy_build_config(monkeypatch) -> None:
     assert config["env_vars"] == {
         "GOOGLE_GENAI_USE_VERTEXAI": "TRUE",
         "GOOGLE_CLOUD_PROJECT": "test-project",
-        "GOOGLE_CLOUD_LOCATION": "us-central1",
-        "MODEL_NAME": "gemini-2.5-flash",
+        "GOOGLE_CLOUD_LOCATION": "global",
+        "MODEL_NAME": "gemini-3-flash-preview",
     }
 
 
