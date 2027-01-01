@@ -85,9 +85,9 @@ def test_models_package_validation() -> None:
     import pytest
     from pydantic import ValidationError
 
-    from app.models import AgentEngineConfig, ServiceStatus, Settings
+    from app.models import AgentEngineConfig, AppSettings, ServiceStatus
 
-    settings = Settings()
+    settings = AppSettings()
     assert settings.model_name
     assert settings.google_cloud_location
 
@@ -113,19 +113,19 @@ def test_settings_env_override(monkeypatch) -> None:
     import pytest
     from pydantic import ValidationError
 
-    from app.models import Settings
+    from app.models import AppSettings
 
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "demo-proj")
     monkeypatch.setenv("MODEL_NAME", "openai/gpt-4o-mini")
     monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "false")
 
-    s = Settings(_env_file=None)
+    s = AppSettings(_env_file=None)
     assert s.google_cloud_project == "demo-proj"
     assert s.model_name == "openai/gpt-4o-mini"
     assert s.google_genai_use_vertexai is False
 
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, model_name="")
+        AppSettings(_env_file=None, model_name="")
 
 
 def test_agent_engine_artifacts() -> None:

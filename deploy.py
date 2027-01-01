@@ -25,7 +25,7 @@ import vertexai
 from vertexai.agent_engines import AdkApp
 
 from app.agent import root_agent
-from app.models import AgentEngineConfig, Settings
+from app.models import AgentEngineConfig, AppSettings
 
 
 def _require_setting(value: str, env_name: str) -> str:
@@ -35,9 +35,9 @@ def _require_setting(value: str, env_name: str) -> str:
     return cleaned
 
 
-def build_config(settings: Settings | None = None) -> dict:
+def build_config(settings: AppSettings | None = None) -> dict:
     """Build the AgentEngineConfig for deployment (no network calls)."""
-    active = settings or Settings()
+    active = settings or AppSettings()
     project = _require_setting(active.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
     staging_bucket = _require_setting(active.staging_bucket, "STAGING_BUCKET")
     return AgentEngineConfig(
@@ -57,7 +57,7 @@ def build_config(settings: Settings | None = None) -> dict:
 
 def deploy():
     """Create the Agent Engine and return the remote handle."""
-    settings = Settings()
+    settings = AppSettings()
     project = _require_setting(settings.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
     client = vertexai.Client(project=project, location=settings.google_cloud_location)
     remote_agent = client.agent_engines.create(

@@ -18,10 +18,10 @@ from __future__ import annotations
 
 from google.adk.agents import Agent
 
-from app.models import Settings
+from app.models import AppSettings
 from app.tools import check_service_status, get_utc_time
 
-settings = Settings()
+settings = AppSettings()
 
 root_agent = Agent(
     name="gcp_test_agent_runtime",

@@ -13,7 +13,7 @@ deployments.
 ```
 gcp-test-agent-runtime/
 ├── app/
-│   ├── models/           # Pydantic schemas & Settings: AgentEngineConfig, ServiceStatus, Settings
+│   ├── models/           # Pydantic schemas & settings: AgentEngineConfig, AppSettings, ServiceStatus
 │   ├── agent.py          # Root agent (MODEL_NAME env var, default gemini-2.5-flash)
 │   └── tools.py          # Deterministic tools: get_utc_time, check_service_status
 ├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp entrypoint)

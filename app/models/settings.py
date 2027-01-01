@@ -6,7 +6,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
+class AppSettings(BaseSettings):
     """Runtime and deployment settings for the Agent Engine project."""
 
     model_config = SettingsConfigDict(
