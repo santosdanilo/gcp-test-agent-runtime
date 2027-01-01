@@ -19,52 +19,50 @@ login``). Run from the project root::
 
 from __future__ import annotations
 
-import os
 import sys
 
 import vertexai
 from vertexai.agent_engines import AdkApp
 
 from app.agent import root_agent
-from app.models import AgentEngineConfig
-
-DISPLAY_NAME = "gcp-test-agent-runtime"
+from app.models import AgentEngineConfig, Settings
 
 
-def _require_env(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        sys.exit(f"{name} is required (copy .env.example to .env and set it).")
-    return value
+def _require_setting(value: str, env_name: str) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        sys.exit(f"{env_name} is required (copy .env.example to .env and set it).")
+    return cleaned
 
 
-def build_config() -> dict:
+def build_config(settings: Settings | None = None) -> dict:
     """Build the AgentEngineConfig for deployment (no network calls)."""
-    project = _require_env("GOOGLE_CLOUD_PROJECT")
-    location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+    active = settings or Settings()
+    project = _require_setting(active.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
+    staging_bucket = _require_setting(active.staging_bucket, "STAGING_BUCKET")
     return AgentEngineConfig(
-        staging_bucket=_require_env("STAGING_BUCKET"),
-        display_name=DISPLAY_NAME,
+        staging_bucket=staging_bucket,
+        display_name=active.display_name,
         description="Minimal test agent for Vertex AI Agent Engine.",
         requirements="requirements.txt",
         extra_packages=["./app"],
         env_vars={
-            "GOOGLE_GENAI_USE_VERTEXAI": "TRUE",
+            "GOOGLE_GENAI_USE_VERTEXAI": "TRUE" if active.google_genai_use_vertexai else "FALSE",
             "GOOGLE_CLOUD_PROJECT": project,
-            "GOOGLE_CLOUD_LOCATION": location,
-            "MODEL_NAME": os.environ.get("MODEL_NAME", "gemini-2.5-flash"),
+            "GOOGLE_CLOUD_LOCATION": active.google_cloud_location,
+            "MODEL_NAME": active.model_name,
         },
     ).model_dump()
 
 
 def deploy():
     """Create the Agent Engine and return the remote handle."""
-    project = _require_env("GOOGLE_CLOUD_PROJECT")
-    location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
-    client = vertexai.Client(project=project, location=location)
+    settings = Settings()
+    project = _require_setting(settings.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
+    client = vertexai.Client(project=project, location=settings.google_cloud_location)
     remote_agent = client.agent_engines.create(
         agent=AdkApp(agent=root_agent),
-        config=build_config(),
+        config=build_config(settings),
     )
     print(f"Deployed Agent Engine: {remote_agent.api_resource.name}")
     return remote_agent

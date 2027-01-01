@@ -16,17 +16,16 @@ ADK's model registry resolves the string:
 
 from __future__ import annotations
 
-import os
-
 from google.adk.agents import Agent
 
+from app.models import Settings
 from app.tools import check_service_status, get_utc_time
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+settings = Settings()
 
 root_agent = Agent(
     name="gcp_test_agent_runtime",
-    model=os.environ.get("MODEL_NAME", DEFAULT_MODEL),
+    model=settings.model_name,
     description=(
         "A minimal test agent for verifying local development and "
         "Vertex AI Agent Engine (Agent Runtime) deployments."
