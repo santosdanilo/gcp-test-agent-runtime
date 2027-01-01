@@ -12,5 +12,6 @@ class AppSettings(CoreSettings):
 
     google_cloud_project: str = ""
     agent_engine_location: str = "us-central1"
+    agent_engine_id: str = ""
     staging_bucket: str = ""
     display_name: str = Field(default="gcp-test-agent-runtime", min_length=1)

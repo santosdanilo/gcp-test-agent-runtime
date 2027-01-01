@@ -1,8 +1,9 @@
 # gcp-test-agent-runtime
 
 A thin **Vertex AI Agent Engine (Agent Runtime)** deployment wrapper for the
-shared [`gcp-test-agent-core`](https://github.com/santosdanilo/gcp-test-agent-core)
-ADK agent package.
+Content QA workflow in the shared
+[`gcp-test-agent-core`](https://github.com/santosdanilo/gcp-test-agent-core)
+ADK package.
 
 > Looking for the Cloud Run HTTP service version? See the sibling
 > `../gcp-test-agent-cloud-run` repository.
@@ -13,7 +14,7 @@ ADK agent package.
 gcp-test-agent-runtime/
 ├── app/
 │   └── models/           # Pydantic schemas & settings: AgentEngineConfig, AppSettings(CoreSettings)
-├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp wrapping core root_agent)
+├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp wrapping core content_qa_agent)
 ├── tests/test_agent.py   # Offline tests (no GCP credentials needed)
 ├── pyproject.toml        # uv workspace member dependencies (depends on gcp-test-agent-core)
 ├── requirements.txt      # Exported from parent uv.lock for GCP deployment
@@ -93,7 +94,7 @@ Prerequisites:
 - Application Default Credentials: `gcloud auth application-default login`
 - Env vars in `.env`: `GOOGLE_GENAI_USE_VERTEXAI=TRUE`,
   `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `AGENT_ENGINE_LOCATION`,
-  `STAGING_BUCKET`
+`AGENT_ENGINE_ID` (optional, to update an existing resource), `STAGING_BUCKET`
 
 Option A — ADK CLI:
 
@@ -116,11 +117,12 @@ Option B — Python Vertex AI SDK:
 python deploy.py
 ```
 
-This wraps `gcp_test_agent_core.root_agent` in `AdkApp` (the deployable ADK
-entrypoint) and calls `client.agent_engines.create(...)` with `STAGING_BUCKET`,
+This wraps `gcp_test_agent_core.content_qa_agent` in `AdkApp` (the deployable ADK
+entrypoint) and creates an Agent Engine with `STAGING_BUCKET`,
 `requirements.txt`, the `app/` package, and runtime `env_vars`
 (`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_LOCATION`, `MODEL_NAME`).
-Prints the deployed resource name, e.g.
+Set `AGENT_ENGINE_ID` to update an existing resource; leave it blank to create a
+new Agent Engine. Prints the deployed resource name, e.g.
 `projects/.../locations/us-central1/reasoningEngines/1234567890`.
 
 Querying the deployed agent:

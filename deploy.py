@@ -24,7 +24,7 @@ import sys
 import vertexai
 from vertexai.agent_engines import AdkApp
 
-from gcp_test_agent_core import root_agent
+from gcp_test_agent_core import content_qa_agent
 
 from app.models import AgentEngineConfig, AppSettings
 
@@ -44,7 +44,7 @@ def build_config(settings: AppSettings | None = None) -> dict:
     return AgentEngineConfig(
         staging_bucket=staging_bucket,
         display_name=active.display_name,
-        description="Minimal test agent for Vertex AI Agent Engine.",
+        description="Content QA workflow with parallel fact checks and iterative refinement.",
         requirements="requirements.txt",
         extra_packages=["./app"],
         env_vars={
@@ -60,10 +60,20 @@ def deploy():
     settings = AppSettings()
     project = _require_setting(settings.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
     client = vertexai.Client(project=project, location=settings.agent_engine_location)
-    remote_agent = client.agent_engines.create(
-        agent=AdkApp(agent=root_agent),
-        config=build_config(settings),
-    )
+    agent_app = AdkApp(agent=content_qa_agent)
+    config = build_config(settings)
+    if settings.agent_engine_id.strip():
+        resource_name = (
+            f"projects/{project}/locations/{settings.agent_engine_location}/"
+            f"reasoningEngines/{settings.agent_engine_id.strip()}"
+        )
+        remote_agent = client.agent_engines.update(
+            name=resource_name,
+            agent=agent_app,
+            config=config,
+        )
+    else:
+        remote_agent = client.agent_engines.create(agent=agent_app, config=config)
     print(f"Deployed Agent Engine: {remote_agent.api_resource.name}")
     return remote_agent
 

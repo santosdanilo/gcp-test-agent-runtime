@@ -5,18 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def test_core_root_agent_is_wired_to_deploy() -> None:
+def test_content_qa_agent_is_wired_to_deploy() -> None:
     import pytest
 
     pytest.importorskip("google.adk")
     pytest.importorskip("vertexai")
-    from gcp_test_agent_core import root_agent
+    from gcp_test_agent_core import content_qa_agent
 
     import deploy
 
-    assert root_agent.name == "gcp_test_agent_core"
-    assert len(root_agent.tools) >= 2
-    assert deploy.root_agent is root_agent
+    assert content_qa_agent.name == "content_qa_system"
+    assert deploy.content_qa_agent is content_qa_agent
 
 
 def test_deploy_build_config(monkeypatch) -> None:
@@ -70,6 +69,7 @@ def test_models_package_validation() -> None:
     assert settings.model_name
     assert settings.google_cloud_location
     assert settings.agent_engine_location == "us-central1"
+    assert settings.agent_engine_id == ""
     assert settings.display_name == "gcp-test-agent-runtime"
 
     cfg = AgentEngineConfig(
