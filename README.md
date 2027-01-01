@@ -17,26 +17,35 @@ gcp-test-agent-runtime/
 │   └── tools.py          # Deterministic tools: get_utc_time, check_service_status
 ├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp entrypoint)
 ├── tests/test_agent.py   # Offline tests (no GCP credentials needed)
-├── requirements.txt
+├── pyproject.toml        # uv workspace member dependencies
+├── requirements.txt      # Exported from parent uv.lock for GCP deployment
 ├── .env.example
 └── README.md
 ```
 
-## 1. Running locally
+## 1. Running locally (shared `uv` workspace)
 
-Requires Python 3.11+ (3.12 recommended).
+From the parent `AI Learning/` directory, install shared dependencies into the
+single workspace `.venv/` once:
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-cp .env.example .env      # then edit: GOOGLE_CLOUD_PROJECT, STAGING_BUCKET, etc.
+uv sync --all-packages
 ```
 
-Launch the ADK dev server (loads `.env` automatically, UI + API on `:8000`):
+Then configure `.env` and run inside `gcp-test-agent-runtime/`:
 
 ```bash
-adk web
+cp .env.example .env      # then edit: GOOGLE_CLOUD_PROJECT, STAGING_BUCKET, etc.
+uv run adk web
+```
+
+*(Standalone fallback without the workspace: `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.)*
+
+If you change `pyproject.toml`, re-export `requirements.txt` from the parent
+workspace before deploying to GCP:
+
+```bash
+uv export --package gcp-test-agent-runtime --no-dev --no-hashes --no-emit-project --no-annotate -o gcp-test-agent-runtime/requirements.txt
 ```
 
 Locally, `gcloud auth application-default login` provides Vertex AI
@@ -45,7 +54,7 @@ credentials; the offline tests below need none.
 ## 2. Running tests
 
 ```bash
-pytest
+uv run pytest
 ```
 
 Tests are offline: deterministic tool functions, the root agent
