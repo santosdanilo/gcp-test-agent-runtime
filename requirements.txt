@@ -1,0 +1,9 @@
+# Core runtime & Agent Engine SDK
+google-adk==2.17.1
+google-cloud-aiplatform[agent-engines]
+
+# Tests
+pytest==9.2.0
+
+# Optional: enables LiteLLM model portability (MODEL_NAME=litellm:<model>)
+# litellm
