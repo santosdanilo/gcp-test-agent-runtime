@@ -111,7 +111,7 @@ The `adk` CLI reads `.env` for project/location (flags override it). Add
 existing deployment instead of creating a new one. Note:
 `--staging_bucket` is deprecated in ADK 2.x.
 
-Option B — Python Vertex AI SDK:
+Option B — Agent Platform Python SDK:
 
 ```bash
 python deploy.py
@@ -125,16 +125,8 @@ Set `AGENT_ENGINE_ID` to update an existing resource; leave it blank to create a
 new Agent Engine. Prints the deployed resource name, e.g.
 `projects/.../locations/us-central1/reasoningEngines/1234567890`.
 
-Querying the deployed agent:
-
-```python
-import agentplatform
-
-client = agentplatform.Client(project="my-project", location="us-central1")
-agent = client.agent_engines.get(name="reasoningEngines/1234567890")
-for event in agent.stream_query(message="What time is it in UTC?", user_id="u-1"):
-    print(event)
-```
+Query the deployed agent with the `uv` smoke test below. It uses the Agent
+Platform Runtime endpoint with your local Application Default Credentials.
 
 ### Run the Content QA smoke test with `uv`
 

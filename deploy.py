@@ -67,13 +67,13 @@ def deploy():
             f"projects/{project}/locations/{settings.agent_engine_location}/"
             f"reasoningEngines/{settings.agent_engine_id.strip()}"
         )
-        remote_agent = client.agent_engines.update(
+        remote_agent = client.runtimes.update(
             name=resource_name,
             agent=agent_app,
             config=config,
         )
     else:
-        remote_agent = client.agent_engines.create(agent=agent_app, config=config)
+        remote_agent = client.runtimes.create(agent=agent_app, config=config)
     print(f"Deployed Agent Engine: {remote_agent.api_resource.name}")
     return remote_agent
 

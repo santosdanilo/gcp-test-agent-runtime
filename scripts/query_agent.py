@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 import agentplatform
+import google.auth
+from google.auth.transport.requests import AuthorizedSession
 
-# `uv run python scripts/test_agent.py` sets scripts/ as sys.path[0]. Add the
+# `uv run python scripts/query_agent.py` sets scripts/ as sys.path[0]. Add the
 # runtime project root so its local `app` settings package can be imported.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -40,13 +43,43 @@ def main() -> int:
         project=settings.google_cloud_project,
         location=settings.agent_engine_location,
     )
-    agent = client.agent_engines.get(name=resource_name)
+    agent = client.runtimes.get(name=resource_name)
     message = " ".join(args.message)
     print(f"Agent: {agent.api_resource.display_name}")
     print(f"Prompt: {message}\n")
 
     try:
-        for event in agent.stream_query(message=message, user_id=args.user_id):
+        credentials, _ = google.auth.default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
+        session = AuthorizedSession(credentials)
+        endpoint = (
+            f"https://{settings.agent_engine_location}-aiplatform.googleapis.com/v1/"
+            f"{resource_name}:streamQuery?alt=sse"
+        )
+        response = session.post(
+            endpoint,
+            json={
+                "class_method": "async_stream_query",
+                "input": {"user_id": args.user_id, "message": message},
+            },
+            stream=True,
+            timeout=(30, 900),
+        )
+        response.raise_for_status()
+        for line in response.iter_lines(decode_unicode=True):
+            if not line or line.startswith((":", "event:", "id:", "retry:")):
+                continue
+            payload = line.removeprefix("data:").strip()
+            if not payload or payload == "[DONE]":
+                continue
+            event = json.loads(payload)
+            if event.get("errorCode") or event.get("error_code"):
+                raise RuntimeError(
+                    event.get("errorMessage")
+                    or event.get("error_message")
+                    or "Agent Runtime returned an error event."
+                )
             author = event.get("author", "agent")
             content = event.get("content") or {}
             parts = content.get("parts", []) if isinstance(content, dict) else []
