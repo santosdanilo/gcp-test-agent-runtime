@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from app.models.tools import ServiceStatus
+
 # Mock service registry. In a real service this would query a monitoring
 # backend; here it is a fixed map so tool output is deterministic.
 _SERVICE_STATUS: dict[str, str] = {
@@ -38,12 +40,9 @@ def check_service_status(service: str) -> dict[str, str]:
         ``unknown``) and a short ``message``.
     """
     key = service.strip().lower()
-    status = _SERVICE_STATUS.get(key, "unknown")
-    return {
-        "service": key,
-        "status": status,
-        "message": (
-            f"{key} is {status}." if status == "operational"
-            else f"No status registered for '{key}'."
-        ),
-    }
+    status = "operational" if key in _SERVICE_STATUS else "unknown"
+    message = (
+        f"{key} is {status}." if status == "operational"
+        else f"No status registered for '{key}'."
+    )
+    return ServiceStatus(service=key, status=status, message=message).model_dump()

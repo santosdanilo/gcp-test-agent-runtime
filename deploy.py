@@ -26,6 +26,7 @@ import vertexai
 from vertexai.agent_engines import AdkApp
 
 from app.agent import root_agent
+from app.models import AgentEngineConfig
 
 DISPLAY_NAME = "gcp-test-agent-runtime"
 
@@ -41,7 +42,7 @@ def build_config() -> dict:
     """Build the AgentEngineConfig for deployment (no network calls)."""
     project = _require_env("GOOGLE_CLOUD_PROJECT")
     location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
-    return dict(
+    return AgentEngineConfig(
         staging_bucket=_require_env("STAGING_BUCKET"),
         display_name=DISPLAY_NAME,
         description="Minimal test agent for Vertex AI Agent Engine.",
@@ -53,7 +54,7 @@ def build_config() -> dict:
             "GOOGLE_CLOUD_LOCATION": location,
             "MODEL_NAME": os.environ.get("MODEL_NAME", "gemini-2.5-flash"),
         },
-    )
+    ).model_dump()
 
 
 def deploy():

@@ -81,6 +81,30 @@ def test_deploy_build_config_requires_env(monkeypatch) -> None:
         deploy.build_config()
 
 
+def test_models_package_validation() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from app.models import AgentEngineConfig, ServiceStatus
+
+    cfg = AgentEngineConfig(
+        staging_bucket="gs://test-bucket",
+        display_name="gcp-test-agent-runtime",
+        description="Test agent",
+        env_vars={"GOOGLE_CLOUD_PROJECT": "test-project"},
+    )
+    assert cfg.extra_packages == ["./app"]
+    assert ServiceStatus(service="agent-engine", status="operational", message="ok").status == "operational"
+
+    with pytest.raises(ValidationError):
+        AgentEngineConfig(
+            staging_bucket="not-a-gcs-uri",
+            display_name="gcp-test-agent-runtime",
+            description="Test agent",
+            env_vars={},
+        )
+
+
 def test_agent_engine_artifacts() -> None:
     """Verify this repo only contains Agent Engine deployment artifacts."""
     root = Path(__file__).resolve().parents[1]
