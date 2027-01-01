@@ -30,7 +30,7 @@ def test_deploy_build_config(monkeypatch) -> None:
 
     import deploy
 
-    config = deploy.build_config()
+    config = deploy.build_config(deploy.AppSettings(_env_file=None))
     assert config["staging_bucket"] == "gs://test-bucket"
     assert config["display_name"] == "gcp-test-agent-runtime"
     assert config["requirements"] == "requirements.txt"
@@ -53,7 +53,7 @@ def test_deploy_build_config_requires_env(monkeypatch) -> None:
     import deploy
 
     with pytest.raises(SystemExit):
-        deploy.build_config()
+        deploy.build_config(deploy.AppSettings(_env_file=None))
 
 
 def test_models_package_validation() -> None:
@@ -65,7 +65,7 @@ def test_models_package_validation() -> None:
 
     assert issubclass(AppSettings, CoreSettings)
 
-    settings = AppSettings()
+    settings = AppSettings(_env_file=None)
     assert settings.model_name
     assert settings.google_cloud_location
     assert settings.agent_engine_location == "us-central1"

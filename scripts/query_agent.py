@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-import vertexai
+import agentplatform
 
 # `uv run python scripts/test_agent.py` sets scripts/ as sys.path[0]. Add the
 # runtime project root so its local `app` settings package can be imported.
@@ -36,7 +36,7 @@ def main() -> int:
         f"projects/{settings.google_cloud_project}/locations/"
         f"{settings.agent_engine_location}/reasoningEngines/{settings.agent_engine_id}"
     )
-    client = vertexai.Client(
+    client = agentplatform.Client(
         project=settings.google_cloud_project,
         location=settings.agent_engine_location,
     )

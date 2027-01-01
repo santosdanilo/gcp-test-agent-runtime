@@ -1,6 +1,6 @@
 """Deploy the root agent to Vertex AI Agent Engine (Agent Runtime).
 
-Uses the Python Vertex AI SDK (``vertexai.Client().agent_engines``) and
+Uses the Agent Platform Python SDK (``agentplatform.Client().agent_engines``) and
 wraps the ADK root agent in ``AdkApp`` — the deployable ADK entrypoint
 that Agent Engine serves remotely.
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import sys
 
-import vertexai
+import agentplatform
 from vertexai.agent_engines import AdkApp
 
 from gcp_test_agent_core import content_qa_agent
@@ -59,7 +59,7 @@ def deploy():
     """Create the Agent Engine and return the remote handle."""
     settings = AppSettings()
     project = _require_setting(settings.google_cloud_project, "GOOGLE_CLOUD_PROJECT")
-    client = vertexai.Client(project=project, location=settings.agent_engine_location)
+    client = agentplatform.Client(project=project, location=settings.agent_engine_location)
     agent_app = AdkApp(agent=content_qa_agent)
     config = build_config(settings)
     if settings.agent_engine_id.strip():
