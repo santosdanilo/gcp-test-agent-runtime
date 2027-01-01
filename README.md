@@ -1,9 +1,8 @@
 # gcp-test-agent-runtime
 
-A minimal, production-ready test AI agent built with Google's
-[Agent Development Kit (ADK)](https://google.github.io/adk-docs/) and the
-Python Vertex AI SDK, dedicated to **Vertex AI Agent Engine (Agent Runtime)**
-deployments.
+A thin **Vertex AI Agent Engine (Agent Runtime)** deployment wrapper for the
+shared [`gcp-test-agent-core`](https://github.com/santosdanilo/gcp-test-agent-core)
+ADK agent package.
 
 > Looking for the Cloud Run HTTP service version? See the sibling
 > `../gcp-test-agent-cloud-run` repository.
@@ -13,12 +12,10 @@ deployments.
 ```
 gcp-test-agent-runtime/
 ├── app/
-│   ├── models/           # Pydantic schemas & settings: AgentEngineConfig, AppSettings, ServiceStatus
-│   ├── agent.py          # Root agent (MODEL_NAME env var, default gemini-2.5-flash)
-│   └── tools.py          # Deterministic tools: get_utc_time, check_service_status
-├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp entrypoint)
+│   └── models/           # Pydantic schemas & settings: AgentEngineConfig, AppSettings(CoreSettings)
+├── deploy.py             # Vertex AI Agent Engine deployment (AdkApp wrapping core root_agent)
 ├── tests/test_agent.py   # Offline tests (no GCP credentials needed)
-├── pyproject.toml        # uv workspace member dependencies
+├── pyproject.toml        # uv workspace member dependencies (depends on gcp-test-agent-core)
 ├── requirements.txt      # Exported from parent uv.lock for GCP deployment
 ├── .env.example
 └── README.md
@@ -43,10 +40,17 @@ uv run adk web
 *(Standalone fallback without the workspace: `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.)*
 
 If you change `pyproject.toml`, re-export `requirements.txt` from the parent
-workspace before deploying to GCP:
+workspace before deploying to GCP, replacing the local workspace path for
+`gcp-test-agent-core` with the GitHub URL:
 
 ```bash
 uv export --package gcp-test-agent-runtime --no-dev --no-hashes --no-emit-project --no-annotate -o gcp-test-agent-runtime/requirements.txt
+```
+
+Make sure `requirements.txt` references:
+
+```
+gcp-test-agent-core @ git+https://github.com/santosdanilo/gcp-test-agent-core.git@main
 ```
 
 Locally, `gcloud auth application-default login` provides Vertex AI
@@ -55,26 +59,26 @@ credentials; the offline tests below need none.
 ## 2. Running tests
 
 ```bash
-uv run pytest
+uv run pytest -v
 ```
 
-Tests are offline: deterministic tool functions, the root agent
-definition, the Agent Engine deploy config builder, and repository
-artifact checks (SDK-dependent tests skip automatically if `google-adk`
-or `vertexai` are not installed).
+Tests are offline: core agent wiring, Agent Engine deploy config builder,
+`AppSettings` inheritance/validation, and repository artifact checks
+(SDK-dependent tests skip automatically if `google-adk` or `vertexai` are not
+installed).
 
 ## 3. Model configuration (Gemini / LiteLLM)
 
-Set `MODEL_NAME` in `.env` (default: `gemini-2.5-flash`):
+Set `MODEL_NAME` in `.env` (default: `gemini-3-flash-preview`):
 
 | Value | Provider |
 |---|---|
-| `gemini-2.5-flash` | Vertex AI / Gemini (default) |
+| `gemini-3-flash-preview` | Vertex AI / Gemini (default) |
 | `litellm:gpt-4o-mini` | LiteLLM (any of 100+ providers) |
 | `openai/gpt-4o-mini` | LiteLLM via `provider/model` auto-resolution |
 
-LiteLLM names additionally require `pip install litellm` (see
-`requirements.txt`); everything else works out of the box.
+LiteLLM names additionally require `pip install litellm`; everything else works
+out of the box.
 
 ## 4. Deploying to Vertex AI Agent Engine
 
@@ -88,7 +92,8 @@ Prerequisites:
 
 - Application Default Credentials: `gcloud auth application-default login`
 - Env vars in `.env`: `GOOGLE_GENAI_USE_VERTEXAI=TRUE`,
-  `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `STAGING_BUCKET`
+  `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `AGENT_ENGINE_LOCATION`,
+  `STAGING_BUCKET`
 
 Option A — ADK CLI:
 
@@ -111,10 +116,10 @@ Option B — Python Vertex AI SDK:
 python deploy.py
 ```
 
-This wraps the root agent in `AdkApp` (the deployable ADK entrypoint) and
-calls `client.agent_engines.create(...)` with `STAGING_BUCKET`,
+This wraps `gcp_test_agent_core.root_agent` in `AdkApp` (the deployable ADK
+entrypoint) and calls `client.agent_engines.create(...)` with `STAGING_BUCKET`,
 `requirements.txt`, the `app/` package, and runtime `env_vars`
-(`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, project, location, `MODEL_NAME`).
+(`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_LOCATION`, `MODEL_NAME`).
 Prints the deployed resource name, e.g.
 `projects/.../locations/us-central1/reasoningEngines/1234567890`.
 

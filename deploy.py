@@ -24,7 +24,8 @@ import sys
 import vertexai
 from vertexai.agent_engines import AdkApp
 
-from app.agent import root_agent
+from gcp_test_agent_core import root_agent
+
 from app.models import AgentEngineConfig, AppSettings
 
 

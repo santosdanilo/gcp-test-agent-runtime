@@ -1,45 +1,22 @@
-"""Offline tests for tools, root agent, and Agent Engine deploy config."""
+"""Offline tests for the thin Agent Engine layer and deploy config."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 
-from app.tools import check_service_status, get_utc_time
 
-
-def test_get_utc_time_returns_iso_utc() -> None:
-    value = get_utc_time()
-    parsed = datetime.fromisoformat(value)
-    assert parsed.tzinfo is not None
-    assert parsed.utcoffset() == timezone.utc.utcoffset(None)
-
-
-def test_check_service_status_known_service() -> None:
-    result = check_service_status("Vertex-AI")
-    assert result["service"] == "vertex-ai"
-    assert result["status"] == "operational"
-    assert "operational" in result["message"]
-
-
-def test_check_service_status_unknown_service() -> None:
-    result = check_service_status("does-not-exist")
-    assert result["service"] == "does-not-exist"
-    assert result["status"] == "unknown"
-
-
-def test_check_service_status_is_deterministic() -> None:
-    assert check_service_status("agent-engine") == check_service_status("  agent-engine  ")
-
-
-def test_agent_module_defines_root_agent_with_tools() -> None:
+def test_core_root_agent_is_wired_to_deploy() -> None:
     import pytest
 
     pytest.importorskip("google.adk")
-    from app import agent
+    pytest.importorskip("vertexai")
+    from gcp_test_agent_core import root_agent
 
-    assert agent.root_agent.name == "gcp_test_agent_runtime"
-    assert len(agent.root_agent.tools) >= 2
+    import deploy
+
+    assert root_agent.name == "gcp_test_agent_core"
+    assert len(root_agent.tools) >= 2
+    assert deploy.root_agent is root_agent
 
 
 def test_deploy_build_config(monkeypatch) -> None:
@@ -82,13 +59,18 @@ def test_deploy_build_config_requires_env(monkeypatch) -> None:
 
 def test_models_package_validation() -> None:
     import pytest
+    from gcp_test_agent_core.models import CoreSettings
     from pydantic import ValidationError
 
-    from app.models import AgentEngineConfig, AppSettings, ServiceStatus
+    from app.models import AgentEngineConfig, AppSettings
+
+    assert issubclass(AppSettings, CoreSettings)
 
     settings = AppSettings()
     assert settings.model_name
     assert settings.google_cloud_location
+    assert settings.agent_engine_location == "us-central1"
+    assert settings.display_name == "gcp-test-agent-runtime"
 
     cfg = AgentEngineConfig(
         staging_bucket="gs://test-bucket",
@@ -97,7 +79,6 @@ def test_models_package_validation() -> None:
         env_vars={"GOOGLE_CLOUD_PROJECT": "test-project"},
     )
     assert cfg.extra_packages == ["./app"]
-    assert ServiceStatus(service="agent-engine", status="operational", message="ok").status == "operational"
 
     with pytest.raises(ValidationError):
         AgentEngineConfig(
@@ -117,20 +98,32 @@ def test_settings_env_override(monkeypatch) -> None:
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "demo-proj")
     monkeypatch.setenv("MODEL_NAME", "openai/gpt-4o-mini")
     monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "false")
+    monkeypatch.setenv("AGENT_ENGINE_LOCATION", "europe-west1")
 
     s = AppSettings(_env_file=None)
     assert s.google_cloud_project == "demo-proj"
     assert s.model_name == "openai/gpt-4o-mini"
     assert s.google_genai_use_vertexai is False
+    assert s.agent_engine_location == "europe-west1"
 
     with pytest.raises(ValidationError):
         AppSettings(_env_file=None, model_name="")
 
 
 def test_agent_engine_artifacts() -> None:
-    """Verify this repo only contains Agent Engine deployment artifacts."""
+    """Verify this repo is a thin Agent Engine layer using gcp-test-agent-core."""
     root = Path(__file__).resolve().parents[1]
     assert (root / "deploy.py").is_file()
     assert not (root / "Dockerfile").exists()
     assert not (root / "main.py").exists()
+
+    assert not (root / "app" / "agent.py").exists()
+    assert not (root / "app" / "tools.py").exists()
+    assert not (root / "app" / "models" / "tools.py").exists()
+
+    requirements = (root / "requirements.txt").read_text()
+    assert "gcp-test-agent-core @ git+https://github.com/santosdanilo/gcp-test-agent-core.git@main" in requirements
+    assert "-e " not in requirements
+    assert "file://" not in requirements
+
     assert "adk deploy agent_engine" in (root / "README.md").read_text()
