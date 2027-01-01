@@ -61,7 +61,6 @@ def test_deploy_build_config(monkeypatch) -> None:
     assert "./app" in config["extra_packages"]
     assert config["env_vars"] == {
         "GOOGLE_GENAI_USE_VERTEXAI": "TRUE",
-        "GOOGLE_CLOUD_PROJECT": "test-project",
         "GOOGLE_CLOUD_LOCATION": "global",
         "MODEL_NAME": "gemini-3-flash-preview",
     }

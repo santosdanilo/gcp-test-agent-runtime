@@ -48,7 +48,6 @@ def build_config(settings: AppSettings | None = None) -> dict:
         extra_packages=["./app"],
         env_vars={
             "GOOGLE_GENAI_USE_VERTEXAI": "TRUE" if active.google_genai_use_vertexai else "FALSE",
-            "GOOGLE_CLOUD_PROJECT": project,
             "GOOGLE_CLOUD_LOCATION": active.google_cloud_location,
             "MODEL_NAME": active.model_name,
         },
